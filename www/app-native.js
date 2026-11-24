@@ -39,9 +39,20 @@
     if(!AdMob||pro){if(slot)slot.closest('.ad').hidden=true;document.body.style.paddingBottom='calc(66px + env(safe-area-inset-bottom,0px))';return}
     try{
       if(slot)slot.style.border='0';
-      await AdMob.initialize({initializeForTesting:false});
+      // App Tracking Transparency: o iOS só mostra o aviso com o app ATIVO na tela.
+      // Pedir logo no DOMContentLoaded (ainda na abertura) faz o iOS ignorar o pedido sem mostrar nada.
+      // Por isso: espera o app ficar visível + 1 s, pede, e se continuar "notDetermined" tenta de novo.
+      const wait=ms=>new Promise(r=>setTimeout(r,ms));
+      const visivel=()=>document.visibilityState==='visible'?Promise.resolve():new Promise(r=>{const h=()=>{if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',h);r()}};document.addEventListener('visibilitychange',h)});
+      const statusATT=async()=>{const st=await AdMob.trackingAuthorizationStatus();return st&&st.status};
       let npa=true;
-      try{const st=await AdMob.trackingAuthorizationStatus();let s=st&&st.status;if(s==='notDetermined'){const r=await AdMob.requestTrackingAuthorization();s=(r&&r.status)||(await AdMob.trackingAuthorizationStatus()).status}npa=s!=='authorized'}catch(e){}
+      try{
+        await visivel();await wait(1000);
+        let s=await statusATT();
+        for(let k=0;k<3&&s==='notDetermined';k++){await visivel();await AdMob.requestTrackingAuthorization();s=await statusATT();if(s==='notDetermined')await wait(1500)}
+        npa=s!=='authorized';
+      }catch(e){}
+      await AdMob.initialize({initializeForTesting:false});
       const ios=Cap.getPlatform()==='ios';const id=ios?ADS.iosBanner:ADS.androidBanner;
       const test=!/^ca-app-pub-\d+\/\d+$/.test(id);
       await AdMob.showBanner({adId:test?(ios?'ca-app-pub-3940256099942544/2934735716':'ca-app-pub-3940256099942544/6300978111'):id,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:64,isTesting:test,npa});
