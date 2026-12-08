@@ -11,6 +11,11 @@ let m=fs.readFileSync(man,'utf8');
 if(!m.includes('com.google.android.gms.ads.APPLICATION_ID')){
   m=m.replace(/(<application[^>]*>)/,`$1\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admob}"/>`);
 }
+// permissões usadas pelos Ensaios de campo (GPS e câmera)
+for(const perm of ['android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_COARSE_LOCATION','android.permission.CAMERA']){
+  if(!m.includes(perm))m=m.replace(/(<\/manifest>)/,`    <uses-permission android:name="${perm}" />\n$1`);
+}
+if(!m.includes('android.hardware.camera'))m=m.replace(/(<\/manifest>)/,`    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n$1`);
 fs.writeFileSync(man,m);
 
 // 2. Nome que aparece embaixo do ícone
