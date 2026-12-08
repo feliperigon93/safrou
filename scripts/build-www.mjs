@@ -25,4 +25,5 @@ fs.writeFileSync(path.join(out,'index.html'),html);
 let js=fs.readFileSync(path.join(root,'www/app-native.js'),'utf8').replace('__REMOTE_DATA__',REMOTE).replace('__ADMOB_IOS_BANNER__',env.ADMOB_IOS_BANNER||'').replace('__ADMOB_ANDROID_BANNER__',env.ADMOB_ANDROID_BANNER||'').replace('__RC_IOS_KEY__',env.REVENUECAT_IOS_KEY||'');
 fs.writeFileSync(path.join(out,'app-native.js'),js);
 fs.copyFileSync(path.join(root,'www/pro.js'),path.join(out,'pro.js'));
+fs.copyFileSync(path.join(root,'www/ensaios.js'),path.join(out,'ensaios.js'));
 console.log('www-build pronto. Servidor de dados:',REMOTE||'(nenhum)','· manifest',manifest);
