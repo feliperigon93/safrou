@@ -723,53 +723,47 @@ const PLANTAB=(function(){
   function resultado(){
     const r=calc();if(!ok(r.fator))return '<p class="muted" style="margin:0">Informe o espaçamento entre linhas.</p>';
     const temBase=st.modo==='pop'?ok(r.pl_ha):ok(r.sem_m);
-    const kp=`<div class="kpis"><div><span>Metros de linha por ha</span><b>${n2(r.fator,0)} m</b><small>10.000 ÷ ${esc(n2(pnum(st.esp)/100,2))} m</small></div></div>`;
-    if(!temBase)return kp+`<p class="muted" style="margin:0">${st.modo==='pop'?'Digite a população desejada (plantas por hectare).':'Digite quantas sementes por metro a plantadeira está soltando.'}</p>`;
+    if(!temBase)return `<p class="muted" style="margin:0">${st.modo==='pop'?'Digite a população desejada (plantas por hectare).':'Digite quantas sementes por metro a plantadeira está soltando.'}</p>`;
     const perdasTxt=r.ef<1?`considerando ${n2(r.ef*100,0)}% de aproveitamento (germinação${pnum(st.perda)>0?' e perdas':''})`:'sem descontar germinação';
     const principal=st.modo==='pop'
       ?`<div class="semaf s0" style="grid-template-columns:1fr"><div><span class="muted">Regule a plantadeira para</span><b style="font-size:30px">${n2(r.sem_m,1)} sementes por metro</b><span class="muted">${perdasTxt} · ${n2(r.pl_m,1)} plantas por metro no estande</span></div></div>`
       :`<div class="semaf s0" style="grid-template-columns:1fr"><div><span class="muted">População esperada</span><b style="font-size:30px">${n2(r.pl_ha,0)} plantas/ha</b><span class="muted">${perdasTxt} · ${n2(r.pl_m,1)} plantas por metro</span></div></div>`;
-    const area=ok(r.area);
-    return kp+principal+`<div class="cmet" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    return principal+`<div class="cmet" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <div><span>Sementes por ha</span><b>${n2(r.sem_ha,0)}</b></div>
       <div><span>Distância entre sementes</span><b>${n2(r.dist,1)} cm</b></div>
-      ${ok(r.kg)?`<div><span>Semente por ha</span><b>${n2(r.kg,1)} kg</b></div>`:''}
-      ${ok(r.sacos)?`<div><span>Sacos por ha</span><b>${n2(r.sacos,2)}</b></div>`:''}
-      ${area?`<div><span>Sementes na área</span><b>${n2(r.sem_ha*r.area,0)}</b></div>`:''}
-      ${area&&ok(r.kg)?`<div><span>Semente na área</span><b>${n2(r.kg*r.area,0)} kg</b></div>`:''}
-      ${area&&ok(r.sacos)?`<div><span>Sacos na área</span><b>${n2(Math.ceil(r.sacos*r.area),0)}</b></div>`:''}
     </div>
     <p class="note" style="margin:0">Na conferência a campo: em <b>10 metros</b> de linha você deve contar cerca de <b>${n2(r.sem_m*10,0)} sementes</b> caindo${r.ef<1?` e, depois da emergência, <b>${n2(r.pl_m*10,0)} plantas</b>`:''}.</p>`;
   }
-  // Quanto planto com o que tenho? (sacos/bags por número de sementes ou por kg + PMS)
+  // Semente e área: sacaria por número de sementes ou por kg + PMS
   function estoque(){
-    const r=calc();const qtd=pnum(st.bqtd);const pms=pnum(st.pms);
-    if(!ok(r.fator)||!ok(r.sem_ha))return '<p class="muted" style="margin:0">Preencha o cálculo acima (espaçamento e população ou sementes por metro).</p>';
-    let porSaco=NaN,aviso='';
-    if(st.bmodo==='kg'){const kg=pnum(st.bkg);if(!ok(kg))aviso='Informe o peso do saco (kg).';else if(!ok(pms))aviso='Informe o PMS do lote no campo acima.';else porSaco=kg*1e6/pms}
-    else{porSaco=pnum(st.bsem);if(!ok(porSaco))aviso='Informe quantas sementes vêm em cada saco ou bag.'}
-    if(aviso)return `<p class="muted" style="margin:0">${aviso}</p>`;
-    const haPorSaco=porSaco/r.sem_ha;
+    const r=calc();const qtd=pnum(st.bqtd),pms=pnum(st.pms),area=pnum(st.area);
+    if(!ok(r.fator)||!ok(r.sem_ha))return '<p class="muted" style="margin:0">Preencha a regulagem acima primeiro.</p>';
+    let porSaco=NaN;
+    if(st.bmodo==='kg'){const kg=pnum(st.bkg);if(!ok(kg))return '<p class="muted" style="margin:0">Informe o peso do saco (kg).</p>';if(!ok(pms))return '<p class="muted" style="margin:0">Informe o PMS do lote (está no boletim da semente).</p>';porSaco=kg*1e6/pms}
+    else{porSaco=pnum(st.bsem);if(!ok(porSaco))return '<p class="muted" style="margin:0">Informe quantas sementes vêm em cada saco ou bag.</p>'}
+    const kgHa=ok(pms)?r.sem_ha*pms/1e6:NaN;const sacosHa=r.sem_ha/porSaco;const haPorSaco=porSaco/r.sem_ha;
     let out=`<div class="cmet" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      ${ok(kgHa)?`<div><span>Semente por ha</span><b>${n2(kgHa,1)} kg</b></div>`:''}
       ${st.bmodo==='kg'?`<div><span>Sementes por saco</span><b>${n2(porSaco,0)}</b></div>`:''}
+      ${sacosHa>=0.5?`<div><span>Sacos por ha</span><b>${n2(sacosHa,2)}</b></div>`:''}
       <div><span>Cada saco planta</span><b>${n2(haPorSaco,2)} ha</b></div>
-      ${ok(r.kg)?`<div><span>Semente por ha</span><b>${n2(r.kg,1)} kg</b></div>`:''}
-      ${st.bmodo==='kg'&&ok(pnum(st.bkg))?`<div><span>Sacos por ha</span><b>${n2(r.sem_ha/porSaco,2)}</b></div>`:''}
+      ${ok(area)?`<div><span>Sacos para ${n2(area,area%1?1:0)} ha</span><b>${n2(Math.ceil(sacosHa*area),0)}</b></div>`:''}
+      ${ok(area)&&ok(kgHa)?`<div><span>Semente para a área</span><b>${n2(kgHa*area,0)} kg</b></div>`:''}
     </div>`;
     if(ok(qtd)){
-      const ha=qtd*haPorSaco;
-      out+=`<div class="semaf s0" style="grid-template-columns:1fr"><div><span class="muted">Com ${n2(qtd,qtd%1?1:0)} saco${qtd===1?'':'s'} você planta</span><b style="font-size:30px">${n2(ha,1)} ha</b><span class="muted">${n2(qtd*porSaco,0)} sementes no total</span></div></div>`;
-      if(ok(r.area)){const prec=r.area/haPorSaco;const dif=qtd-prec;
-        out+=dif>=0?`<p class="note" style="margin:0">Para os <b>${n2(r.area,1)} ha</b> planejados você precisa de <b>${n2(Math.ceil(prec),0)} sacos</b>: ${dif<1?'<b>dá certinho</b>':`<b>sobram ${n2(Math.floor(dif),0)}</b>`} (sobra para cerca de ${n2(dif*haPorSaco,1)} ha).</p>`
-          :`<p class="note" style="margin:0">Para os <b>${n2(r.area,1)} ha</b> planejados você precisa de <b>${n2(Math.ceil(prec),0)} sacos</b>: <b>faltam ${n2(Math.ceil(-dif),0)}</b>.</p>`}
+      out+=`<div class="semaf s0" style="grid-template-columns:1fr"><div><span class="muted">Com ${n2(qtd,qtd%1?1:0)} saco${qtd===1?'':'s'} você planta</span><b style="font-size:30px">${n2(qtd*haPorSaco,1)} ha</b><span class="muted">${n2(qtd*porSaco,0)} sementes no total</span></div></div>`;
+      if(ok(area)){const prec=area*sacosHa;const dif=qtd-prec;
+        out+=dif>=0?`<p class="note" style="margin:0">Para os <b>${n2(area,1)} ha</b> você precisa de <b>${n2(Math.ceil(prec),0)} sacos</b>: ${dif<1?'<b>dá certinho</b>':`<b>sobram ${n2(Math.floor(dif),0)}</b> (dá para mais ${n2(dif*haPorSaco,1)} ha)`}.</p>`
+          :`<p class="note" style="margin:0">Para os <b>${n2(area,1)} ha</b> você precisa de <b>${n2(Math.ceil(prec),0)} sacos</b>: <b>faltam ${n2(Math.ceil(-dif),0)}</b>.</p>`}
     }
     return out;
   }
   function render(){
     const v=document.getElementById('view');
+    if(st.saco&&!st._mig){if(st.bsem===''||st.bsem==='5000000'&&st.cult==='Milho')st.bsem=st.saco;st._mig=1}
     const chip=(k,val,lab)=>`<button class="chip" data-set="${k}" data-val="${esc(val)}" aria-pressed="${String(st[k])===String(val)}">${esc(lab||val)}</button>`;
     v.innerHTML=`${seg()}
-    <div class="box calc"><h3>Plantabilidade · sementes por metro</h3>
+    <div class="box calc"><h3>1 · Regulagem da plantadeira</h3>
       <div class="filters">${Object.keys(CULT).map(c=>chip('cult',c)).join('')}</div>
       <div class="ffield">Espaçamento entre linhas (cm)<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pt-esp" inputmode="decimal" value="${esc(st.esp)}" style="max-width:110px">${['45','50','76','90'].map(e=>chip('esp',e,e+' cm')).join('')}</div></div>
       <div class="seg" role="group" aria-label="Tipo de cálculo"><button data-modo="pop" aria-pressed="${st.modo==='pop'}">Tenho a população</button><button data-modo="sem" aria-pressed="${st.modo==='sem'}">Tenho sementes/metro</button></div>
@@ -778,27 +772,27 @@ const PLANTAB=(function(){
           :`<label class="ffield full">Sementes por metro na plantadeira<input id="pt-sem" inputmode="decimal" placeholder="Ex.: 14" value="${esc(st.sem)}"></label>`}
         <label class="ffield">Germinação (%)<input id="pt-germ" inputmode="decimal" placeholder="Ex.: 85" value="${esc(st.germ)}"></label>
         <label class="ffield">Perdas no campo (%)<input id="pt-perda" inputmode="decimal" placeholder="opcional" value="${esc(st.perda)}"></label>
-        <label class="ffield">PMS (g / 1000 sementes)<input id="pt-pms" inputmode="decimal" placeholder="opcional" value="${esc(st.pms)}"></label>
-        <label class="ffield">Sementes por saco<input id="pt-saco" inputmode="numeric" placeholder="${st.cult==='Milho'?'Ex.: 60.000':'opcional'}" value="${esc(st.saco)}"></label>
-        <label class="ffield full">Área a plantar (ha)<input id="pt-area" inputmode="decimal" placeholder="opcional" value="${esc(st.area)}"></label>
       </div>
       <div id="pt-res" style="display:grid;gap:10px">${resultado()}</div>
-      <p class="muted" style="margin:0">Fórmula: metros de linha por hectare = 10.000 ÷ espaçamento (m). Com 50 cm são 20.000 m; com 45 cm, 22.222 m. Plantas/ha = plantas por metro × metros por hectare. A germinação vem do boletim do lote; as perdas cobrem falhas de emergência e de plantio.</p>
     </div>
-    <div class="box calc"><h3>Quanto planto com o que tenho?</h3>
-      <div class="seg" role="group" aria-label="Como vem o saco"><button data-bmodo="sem" aria-pressed="${st.bmodo!=='kg'}">Saco por sementes</button><button data-bmodo="kg" aria-pressed="${st.bmodo==='kg'}">Saco por kg (PMS)</button></div>
+    <div class="box calc"><h3>2 · Semente e área</h3>
+      <div class="seg" role="group" aria-label="Como vem a semente"><button data-bmodo="sem" aria-pressed="${st.bmodo!=='kg'}">Saco por sementes</button><button data-bmodo="kg" aria-pressed="${st.bmodo==='kg'}">Saco por kg</button></div>
       <div class="fgrid">
-        <label class="ffield">Quantidade de sacos/bags<input id="pt-bqtd" inputmode="decimal" placeholder="Ex.: 10" value="${esc(st.bqtd)}"></label>
-        ${st.bmodo==='kg'?`<label class="ffield">Peso do saco (kg)<input id="pt-bkg" inputmode="decimal" placeholder="Ex.: 40" value="${esc(st.bkg)}"></label>`
-          :`<label class="ffield">Sementes por saco/bag<input id="pt-bsem" inputmode="numeric" placeholder="Ex.: 5.000.000" value="${esc(st.bsem)}"></label>`}
+        ${st.bmodo==='kg'
+          ?`<label class="ffield">Peso do saco (kg)<input id="pt-bkg" inputmode="decimal" placeholder="Ex.: 40" value="${esc(st.bkg)}"></label>
+            <label class="ffield">PMS (g / 1000 sementes)<input id="pt-pms" inputmode="decimal" placeholder="Ex.: 160" value="${esc(st.pms)}"></label>`
+          :`<label class="ffield">Sementes por saco/bag<input id="pt-bsem" inputmode="numeric" placeholder="Ex.: 5.000.000" value="${esc(st.bsem)}"></label>
+            <label class="ffield">PMS (opcional, para kg/ha)<input id="pt-pms" inputmode="decimal" placeholder="Ex.: 160" value="${esc(st.pms)}"></label>`}
+        <label class="ffield">Área a plantar (ha)<input id="pt-area" inputmode="decimal" placeholder="opcional" value="${esc(st.area)}"></label>
+        <label class="ffield">Sacos que você tem<input id="pt-bqtd" inputmode="decimal" placeholder="opcional" value="${esc(st.bqtd)}"></label>
       </div>
       <div id="pt-est" style="display:grid;gap:10px">${estoque()}</div>
-      <p class="muted" style="margin:0">Usa a população, a germinação e as perdas do cálculo acima. No saco por kg: sementes no saco = kg × 1.000.000 ÷ PMS (use o PMS do lote, no campo acima). A área planejada também vem do campo acima.</p>
-    </div>`;
+    </div>
+    <p class="muted">Como a conta é feita: metros de linha por hectare = 10.000 ÷ espaçamento (m), ou seja, 20.000 m com 50 cm. Sementes por ha = plantas desejadas ÷ (germinação × (1 − perdas)). No saco por kg, sementes no saco = kg × 1.000.000 ÷ PMS. A germinação e o PMS vêm do boletim do lote.</p>`;
     segBind();
     const upd=()=>{save();const r=document.getElementById('pt-res');if(r)r.innerHTML=resultado();const e=document.getElementById('pt-est');if(e)e.innerHTML=estoque()};
-    [['pt-esp','esp'],['pt-pop','pop'],['pt-sem','sem'],['pt-germ','germ'],['pt-perda','perda'],['pt-pms','pms'],['pt-saco','saco'],['pt-area','area'],['pt-bqtd','bqtd'],['pt-bsem','bsem'],['pt-bkg','bkg']].forEach(([id,k])=>{const el=document.getElementById(id);if(el)el.oninput=()=>{st[k]=el.value;upd();if(k==='esp')v.querySelectorAll('[data-set="esp"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===el.value))}});
-    v.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set,val=b.dataset.val;st[k]=val;if(k==='cult'){const c=CULT[val]||{};['esp','germ','pms','saco','bsem'].forEach(f=>{if(c[f]!==undefined)st[f]=c[f]})}save();render()});
+    [['pt-esp','esp'],['pt-pop','pop'],['pt-sem','sem'],['pt-germ','germ'],['pt-perda','perda'],['pt-pms','pms'],['pt-area','area'],['pt-bqtd','bqtd'],['pt-bsem','bsem'],['pt-bkg','bkg']].forEach(([id,k])=>{const el=document.getElementById(id);if(el)el.oninput=()=>{st[k]=el.value;upd();if(k==='esp')v.querySelectorAll('[data-set="esp"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===el.value))}});
+    v.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set,val=b.dataset.val;st[k]=val;if(k==='cult'){const c=CULT[val]||{};['esp','germ','pms','bsem'].forEach(f=>{if(c[f]!==undefined)st[f]=c[f]})}save();render()});
     v.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{st.modo=b.dataset.modo;save();render()});
     v.querySelectorAll('[data-bmodo]').forEach(b=>b.onclick=()=>{st.bmodo=b.dataset.bmodo;save();render()});
   }
