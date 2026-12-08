@@ -291,6 +291,7 @@ header.top a{color:#fff}
       <button class="chip" data-tipo="todos" aria-pressed="true">Todos</button>
       <button class="chip" data-tipo="quim" aria-pressed="false">Químicos</button>
       <button class="chip" data-tipo="bio" aria-pressed="false">Biológicos</button>
+      <button class="chip" data-tipo="novos" aria-pressed="false">Novidades</button>
       <button class="chip ft" id="ftBtn" aria-expanded="false">Filtros</button>
       <div class="sel" id="selBox" hidden>
         <label for="fGrupo">Classe
@@ -298,6 +299,10 @@ header.top a{color:#fff}
             <option value="">Todas</option>
             <option>Herbicida</option><option>Fungicida</option><option>Inseticida</option><option>Acaricida</option><option>Nematicida</option><option>Bactericida</option><option>Regulador de Crescimento</option><option>Feromônio</option><option>Formicida</option><option>Cupinicida</option><option>Moluscicida</option>
           </select>
+        </label>
+        <label for="fFab">Fabricante
+          <input id="fFab" list="dlFab" placeholder="Ex.: Syngenta, Ourofino" autocomplete="off">
+          <datalist id="dlFab"></datalist>
         </label>
         <label for="fCult">Cultura
           <input id="fCult" list="dlCult" placeholder="Ex.: Soja" autocomplete="off">
@@ -346,7 +351,7 @@ let meta=null;        // {assetId, atualizadoEm, produtos}
 let tab='def';
 let shown=60;
 let assets=null, db=null, canAdmin=false;
-const F={q:'',tipo:'todos',grupo:'',cult:'',praga:''};
+const F={q:'',tipo:'todos',grupo:'',cult:'',praga:'',fab:''};
 
 /* ---------- cache local (offline) ---------- */
 const IDB={
@@ -377,6 +382,15 @@ function toxOf(s){
   if(t.startsWith('pouco toxico'))return {k:'t4',label:s+' (classificação antiga)'};
   return {k:'tx',label:s||'Não informado'};
 }
+// Fabricante agrupado a partir do titular do registro (ex.: "Syngenta Proteção de Cultivos Ltda. - São Paulo/SP" -> "Syngenta")
+const FAB_ALIAS={basf:'BASF',ctva:'Corteva',dow:'Corteva',ouro:'Ourofino',ourofino:'Ourofino',du:'Corteva',sumitomo:'Sumitomo',iharabras:'Ihara',ihara:'Ihara'};
+function fabOf(tit){
+  const t=String(tit||'').split(/\s[-–]\s/)[0].replace(/[.,]/g,' ').trim();if(!t)return '';
+  const w=t.split(/\s+/);let f=w[0];
+  if(f.length<=3&&f!==f.toUpperCase()&&w[1])f=w[0]+' '+w[1];
+  const a=FAB_ALIAS[norm(f).replace(/\s+/g,'')];if(a)return a;
+  return f===f.toUpperCase()&&f.length<=5?f:f.charAt(0).toUpperCase()+f.slice(1).toLowerCase();
+}
 function enrich(d){
   const S=d.S;
   cultIdx=new Map();
@@ -391,10 +405,12 @@ function enrich(d){
     p.u.forEach(([c])=>{const n=S[c];if(!cultIdx.has(norm(n)))cultIdx.set(norm(n),c)});
     return {i,raw:p,reg:p.r,nome:names[0]||p.m,aka:names.slice(1),classe,ia,bio,grupos,
       form:S[p.f]||'',tit:S[p.t]||'',modo:S[p.mo]||'',tox:toxOf(S[p.tx]||''),amb:S[p.am]||'',org:S[p.o]||'',
-      iaKey,compKey,key:norm([p.m,p.ia,S[p.t],p.r].join(' ')),cults:new Set(p.u.map(u=>u[0]))};
+      iaKey,compKey,fab:fabOf(S[p.t]||''),regN:parseInt(String(p.r).replace(/\D/g,''),10)||0,key:norm([p.m,p.ia,S[p.t],p.r].join(' ')),cults:new Set(p.u.map(u=>u[0]))};
   }).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
   const dl=$('#dlCult');
   dl.innerHTML=[...cultIdx.keys()].map(k=>S[cultIdx.get(k)]).sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">`).join('');
+  const fc=new Map();P.forEach(p=>{if(p.fab)fc.set(p.fab,(fc.get(p.fab)||0)+1)});
+  $('#dlFab').innerHTML=[...fc].sort((a,b)=>b[1]-a[1]).map(([f,n])=>`<option value="${esc(f)}">${n} produto${n>1?'s':''}</option>`).join('');
 }
 
 /* ---------- filtro ---------- */
@@ -409,10 +425,12 @@ function filtered(){
   const cId=F.cult?cultIdx.get(norm(F.cult).trim()):undefined;
   const cultOn=!!F.cult.trim();
   const pr=prayIds(F.praga);
+  const fq=norm(F.fab||'').trim();
   return P.filter(p=>{
     if(F.tipo==='bio'&&!p.bio)return false;
     if(F.tipo==='quim'&&p.bio)return false;
     if(F.grupo&&!p.grupos.includes(F.grupo))return false;
+    if(fq&&!(norm(p.fab)===fq||norm(p.tit).includes(fq)))return false;
     if(terms.length&&!terms.every(t=>p.key.includes(t)))return false;
     if(cultOn){
       if(cId===undefined)return false;
@@ -441,7 +459,8 @@ function renderDef(){
   const v=$('#view');ftLabel();
   if(!DB){v.innerHTML=emptyState();bindAdmin();return}
   const list=filtered();
-  const active=F.q||F.tipo!=='todos'||F.grupo||F.cult||F.praga;
+  if(F.tipo==='novos'){renderNovidades();return}
+  const active=F.q||F.tipo!=='todos'||F.grupo||F.cult||F.praga||F.fab;
   const mu=meta&&meta.mudancas;
   v.innerHTML=`${mu&&(mu.nNovos||mu.nRemovidos)&&!active?`<details class="box mud"><summary><b>Atualização da base de ${fmtD(meta.atualizadoEm)}:</b> ${fmtN(mu.nNovos)} novo${mu.nNovos===1?'':'s'} registro${mu.nNovos===1?'':'s'} · ${fmtN(mu.nRemovidos)} saíram da lista</summary>${mu.novos.length?`<h3>Novos registros</h3><div class="gen">${mu.novos.map(([r,n])=>{const p=P.find(x=>x.reg===r);return p?`<button data-i="${p.i}" class="mudopen"><b>${esc(n)}</b><span>Reg. ${esc(r)}</span></button>`:''}).join('')}</div>`:''}${mu.removidos.length?`<h3>Saíram da base (registro cancelado ou suspenso)</h3><ul class="steps">${mu.removidos.map(([r,n])=>`<li>${esc(n)} <span class="muted">Reg. ${esc(r)}</span></li>`).join('')}</ul>`:''}</details>`:''}<div class="count"><span><b>${fmtN(list.length)}</b> de ${fmtN(P.length)} produtos registrados</span>${active?'<button class="clear" id="clr">Limpar filtros</button>':''}</div>
     <div class="list">${list.slice(0,shown).map(card).join('')}</div>
@@ -450,8 +469,29 @@ function renderDef(){
     ${footer()}`;
   $('#more')?.addEventListener('click',()=>{shown+=60;renderDef()});
   v.querySelectorAll('.mudopen').forEach(b=>b.onclick=()=>openProduct(+b.dataset.i));
-  $('#clr')?.addEventListener('click',()=>{Object.assign(F,{q:'',tipo:'todos',grupo:'',cult:'',praga:''});syncInputs();shown=60;renderDef()});
+  $('#clr')?.addEventListener('click',()=>{Object.assign(F,{q:'',tipo:'todos',grupo:'',cult:'',praga:'',fab:''});syncInputs();shown=60;renderDef()});
   bindAdmin();
+}
+/* ---------- Novidades do MAPA ---------- */
+function renderNovidades(){
+  const v=$('#view');const mu=meta&&meta.mudancas;
+  const byReg=new Map(P.map(p=>[p.reg,p]));
+  const ined=new Set(((mu&&mu.iasNovos)||[]).map(norm));
+  const temIned=p=>ined.size&&p.ia.some(x=>ined.has(norm(x.nome)));
+  const novos=mu?(mu.novos||[]).map(([r])=>byReg.get(r)).filter(Boolean):[];
+  const cardN=p=>card(p).replace('<span class="meta">',temIned(p)?'<span class="meta"><span class="pill" style="background:#F4B62A;color:#17251B;font-weight:800">INÉDITO</span>':'<span class="meta">');
+  const recentes=[...P].filter(p=>p.regN).sort((a,b)=>b.regN-a.regN).slice(0,40);
+  v.innerHTML=`<div class="box"><h3>Novidades do MAPA</h3>
+    <p class="muted" style="margin:0">Base AGROFIT de ${fmtD(meta&&meta.atualizadoEm)}. A cada atualização mensal o Safrou compara com a base anterior e mostra o que entrou e o que saiu.</p>
+    ${mu?`<div class="kpis" style="margin-top:10px"><div><span>Novos registros</span><b>${fmtN(mu.nNovos||0)}</b></div><div><span>Saíram da base</span><b>${fmtN(mu.nRemovidos||0)}</b></div>${ined.size?`<div><span>Ativos inéditos</span><b>${ined.size}</b></div>`:''}</div>`:''}</div>
+  ${ined.size?`<div class="box"><h3>Ingredientes ativos inéditos</h3><p class="muted" style="margin:0 0 8px">Ativos que não existiam em nenhum produto da base anterior.</p><div style="display:flex;flex-wrap:wrap;gap:6px">${mu.iasNovos.map(x=>`<span class="pill" style="background:#FFF4D6;color:#8A5A00;font-weight:700">${esc(x)}</span>`).join('')}</div></div>`:''}
+  ${novos.length?`<h3 style="margin:16px 0 8px">Novos registros desde ${fmtD(mu.de)}</h3><div class="list">${novos.sort((a,b)=>temIned(b)-temIned(a)).slice(0,80).map(cardN).join('')}</div>`
+    :`<div class="box"><p class="muted" style="margin:0">${mu?'Nenhum registro novo nesta atualização.':'A lista de novos registros do mês aparece a partir da próxima atualização da base.'}</p></div>`}
+  ${mu&&(mu.removidos||[]).length?`<details class="box"><summary><b>Saíram da base · ${fmtN(mu.nRemovidos)}</b> <span class="muted">(registro cancelado, suspenso ou alterado)</span></summary><ul class="steps">${mu.removidos.map(([r,n])=>`<li>${esc(n)} <span class="muted">Reg. ${esc(r)}</span></li>`).join('')}</ul></details>`:''}
+  <h3 style="margin:16px 0 4px">Registros mais recentes do AGROFIT</h3>
+  <p class="muted" style="margin:0 0 8px">O número de registro do MAPA é sequencial: quanto maior, mais recente o registro.</p>
+  <div class="list">${recentes.map(cardN).join('')}</div>
+  ${footer()}`;
 }
 function footer(){
   return `<p class="muted">Fonte: AGROFIT/MAPA — dados abertos${meta?.atualizadoEm?`, base de ${fmtD(meta.atualizadoEm)}`:''}. Consulta de apoio: siga sempre a bula e o receituário agronômico.</p>
@@ -1524,11 +1564,12 @@ let tmr;const deb=fn=>{clearTimeout(tmr);tmr=setTimeout(fn,180)};
 $('#q').addEventListener('input',e=>{F.q=e.target.value;shown=60;deb(renderDef)});
 $('#fCult').addEventListener('input',e=>{F.cult=e.target.value;shown=60;deb(renderDef)});
 $('#fPraga').addEventListener('input',e=>{F.praga=e.target.value;shown=60;deb(renderDef)});
+$('#fFab').addEventListener('input',e=>{F.fab=e.target.value;shown=60;deb(renderDef)});
 $('#fGrupo').addEventListener('change',e=>{F.grupo=e.target.value;shown=60;renderDef()});
 document.querySelectorAll('[data-tipo]').forEach(b=>b.addEventListener('click',()=>{F.tipo=b.dataset.tipo;shown=60;syncInputs();renderDef()}));
-function syncInputs(){$('#q').value=F.q;$('#fCult').value=F.cult;$('#fPraga').value=F.praga;$('#fGrupo').value=F.grupo;document.querySelectorAll('[data-tipo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tipo===F.tipo))}
+function syncInputs(){$('#fFab').value=F.fab;$('#q').value=F.q;$('#fCult').value=F.cult;$('#fPraga').value=F.praga;$('#fGrupo').value=F.grupo;document.querySelectorAll('[data-tipo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tipo===F.tipo))}
 $('#ftBtn').addEventListener('click',()=>{const b=$('#selBox');b.hidden=!b.hidden;$('#ftBtn').setAttribute('aria-expanded',!b.hidden)});
-function ftLabel(){const n=[F.grupo,F.cult,F.praga].filter(x=>x&&x.trim()).length;$('#ftBtn').textContent=n?`Filtros · ${n}`:'Filtros'}
+function ftLabel(){const n=[F.grupo,F.fab,F.cult,F.praga].filter(x=>x&&x.trim()).length;$('#ftBtn').textContent=n?`Filtros · ${n}`:'Filtros'}
 ['def','fol','cal','plan','ens','meus'].forEach(t=>$('#tab-'+t).addEventListener('click',()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow=''}if(window.ENSAIOS)ENSAIOS.stop();tab=t;window.scrollTo(0,0);['def','fol','cal','plan','ens','meus'].forEach(x=>$('#tab-'+x).setAttribute('aria-selected',x===t));render()}));
 
 /* ---------- importação (admin) ---------- */
