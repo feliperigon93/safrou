@@ -271,7 +271,8 @@ header.top a{color:#fff}
 .ad .wrap{height:58px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:31;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:0 max(4px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px)}
 .tabbar button{flex:1 1 0;min-width:0;height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted)}
-.tabbar .ic{display:flex;padding:3px 16px;border-radius:999px}
+.tabbar .ic{display:flex;padding:3px 12px;border-radius:999px}
+.tabbar button{font-size:11px}
 .tabbar button[aria-selected="true"]{color:var(--accent);font-weight:700}
 .tabbar button[aria-selected="true"] .ic{background:var(--accent-soft)}
 @media (min-width:700px){.tabbar{justify-content:center}.tabbar button{flex:0 1 120px}}
@@ -325,6 +326,7 @@ header.top a{color:#fff}
   <button role="tab" id="tab-fol" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/></svg></span>Adubos</button>
   <button role="tab" id="tab-cal" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span>Calda</button>
   <button role="tab" id="tab-plan" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>Plantio</button>
+  <button role="tab" id="tab-ens" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M12 3v4"/><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 12l2 2 4-4"/></svg></span>Ensaios</button>
   <button role="tab" id="tab-meus" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span>Meus</button>
 </nav>
 
@@ -1465,7 +1467,7 @@ function renderCalda(){
 
 function render(){
   $('#searchArea').hidden=tab!=='def';$('#filterArea').hidden=tab!=='def';
-  tab==='def'?renderDef():tab==='fol'?renderFol():tab==='cal'?renderCalda():tab==='plan'?renderPlantio():renderMeus();
+  tab==='def'?renderDef():tab==='fol'?renderFol():tab==='cal'?renderCalda():tab==='plan'?renderPlantio():tab==='ens'?(window.ENSAIOS?ENSAIOS.render($('#view')):($('#view').innerHTML='')):renderMeus();
 }
 
 /* ---------- ficha ---------- */
@@ -1527,7 +1529,7 @@ document.querySelectorAll('[data-tipo]').forEach(b=>b.addEventListener('click',(
 function syncInputs(){$('#q').value=F.q;$('#fCult').value=F.cult;$('#fPraga').value=F.praga;$('#fGrupo').value=F.grupo;document.querySelectorAll('[data-tipo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tipo===F.tipo))}
 $('#ftBtn').addEventListener('click',()=>{const b=$('#selBox');b.hidden=!b.hidden;$('#ftBtn').setAttribute('aria-expanded',!b.hidden)});
 function ftLabel(){const n=[F.grupo,F.cult,F.praga].filter(x=>x&&x.trim()).length;$('#ftBtn').textContent=n?`Filtros · ${n}`:'Filtros'}
-['def','fol','cal','plan','meus'].forEach(t=>$('#tab-'+t).addEventListener('click',()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow=''}tab=t;window.scrollTo(0,0);['def','fol','cal','plan','meus'].forEach(x=>$('#tab-'+x).setAttribute('aria-selected',x===t));render()}));
+['def','fol','cal','plan','ens','meus'].forEach(t=>$('#tab-'+t).addEventListener('click',()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow=''}if(window.ENSAIOS)ENSAIOS.stop();tab=t;window.scrollTo(0,0);['def','fol','cal','plan','ens','meus'].forEach(x=>$('#tab-'+x).setAttribute('aria-selected',x===t));render()}));
 
 /* ---------- importação (admin) ---------- */
 const WORKER=`
@@ -1640,5 +1642,6 @@ boot();
 })();
 </script>
 <script src="pro.js"></script>
+<script src="ensaios.js"></script>
 
 </body></html>
