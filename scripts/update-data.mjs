@@ -42,7 +42,11 @@ async function agrofit(){
   const out={v:1,fonte:'AGROFIT/MAPA - Produto Formulado',gerado:new Date().toISOString(),fonteModificada:res.last_modified,linhas:n,S,PR,P:prods};
   if(prev&&Array.isArray(prev.P)){const nome=x=>x.m.split(';')[0].trim();const a=new Map(prev.P.map(x=>[x.r,nome(x)])),b=new Map(prods.map(x=>[x.r,nome(x)]));
     const novos=[...b].filter(([r])=>!a.has(r)),saiu=[...a].filter(([r])=>!b.has(r));
-    out.mudancas={de:prev.gerado||'',nNovos:novos.length,nRemovidos:saiu.length,novos:novos.slice(0,300),removidos:saiu.slice(0,300)}}
+    // ingredientes ativos que não existiam em nenhum produto da base anterior
+    const iaNomes=x=>String(x.ia||'').split(/\s\+\s/).map(t=>t.replace(/\s+[\d.,]+\s*(g|mg|kg|ml|l|%|ufc|ui|esporos|conídios|cfu|x)\b.*$/i,'').replace(/\s*\(.*?\)\s*$/,'').trim()).filter(Boolean);
+    const antes=new Set(prev.P.flatMap(x=>iaNomes(x).map(n=>n.toLowerCase())));
+    const iasNovos=[...new Set(prods.flatMap(x=>iaNomes(x)).filter(n=>!antes.has(n.toLowerCase())))].slice(0,60);
+    out.mudancas={de:prev.gerado||'',nNovos:novos.length,nRemovidos:saiu.length,novos:novos.slice(0,300),removidos:saiu.slice(0,300),iasNovos}}
   save('agrofit',out);
 }
 
