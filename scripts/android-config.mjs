@@ -30,6 +30,9 @@ g=g.replace(/versionCode\s+\d+/,`versionCode ${build}`).replace(/versionName\s+"
 fs.writeFileSync(gradle,g);
 // 4. Android mínimo 7.0 (SDK 24), exigido pela Proteção Automática do Google Play
 const vars='android/variables.gradle';
-if(fs.existsSync(vars)){let v=fs.readFileSync(vars,'utf8');v=v.replace(/minSdkVersion\s*=\s*\d+/,'minSdkVersion = 24');fs.writeFileSync(vars,v)}
+if(fs.existsSync(vars)){let v=fs.readFileSync(vars,'utf8');v=v.replace(/minSdkVersion\s*=\s*\d+/,'minSdkVersion = 24').replace(/compileSdkVersion\s*=\s*\d+/,'compileSdkVersion = 36').replace(/targetSdkVersion\s*=\s*\d+/,'targetSdkVersion = 36');fs.writeFileSync(vars,v)}
+// 5. API 36 exigida pelo Google Play
+const props='android/gradle.properties';
+if(fs.existsSync(props)){let p=fs.readFileSync(props,'utf8');if(!p.includes('suppressUnsupportedCompileSdk'))fs.writeFileSync(props,p+'\nandroid.suppressUnsupportedCompileSdk=36\n')}
 g=fs.readFileSync(gradle,'utf8');if(/minSdkVersion\s+\d+/.test(g)){g=g.replace(/minSdkVersion\s+\d+/,'minSdkVersion 24');fs.writeFileSync(gradle,g)}
 console.log('Android ajustado: versão',versao,'build',build,'AdMob',admob.includes('3940256099942544')?'(teste)':'(real)');
