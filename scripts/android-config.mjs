@@ -28,4 +28,8 @@ const versao=process.env.VERSAO||'1.0';const build=parseInt(process.env.BUILD||'
 let g=fs.readFileSync(gradle,'utf8');
 g=g.replace(/versionCode\s+\d+/,`versionCode ${build}`).replace(/versionName\s+"[^"]*"/,`versionName "${versao}"`);
 fs.writeFileSync(gradle,g);
+// 4. Android mínimo 7.0 (SDK 24), exigido pela Proteção Automática do Google Play
+const vars='android/variables.gradle';
+if(fs.existsSync(vars)){let v=fs.readFileSync(vars,'utf8');v=v.replace(/minSdkVersion\s*=\s*\d+/,'minSdkVersion = 24');fs.writeFileSync(vars,v)}
+g=fs.readFileSync(gradle,'utf8');if(/minSdkVersion\s+\d+/.test(g)){g=g.replace(/minSdkVersion\s+\d+/,'minSdkVersion 24');fs.writeFileSync(gradle,g)}
 console.log('Android ajustado: versão',versao,'build',build,'AdMob',admob.includes('3940256099942544')?'(teste)':'(real)');
