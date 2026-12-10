@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Tirar assinaturas do Android (ainda nao usadas; evita a exigencia da Play Billing 8)
+        run: npm uninstall @revenuecat/purchases-capacitor --no-audit --no-fund --legacy-peer-deps
       - name: Montar o app web
         run: node scripts/build-www.mjs
       - name: Criar projeto Android
