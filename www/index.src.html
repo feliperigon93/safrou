@@ -181,6 +181,10 @@ details.box>*+*{margin-top:10px}
 .sm1{width:80px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);font-size:15px}
 .kit td{vertical-align:middle}
 .pill.moa{background:var(--warn-soft);color:var(--warn-ink);font-family:var(--f-mono);font-size:11.5px}
+.govnote{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:14px}.govnote a,.govnote button,.govtop button{color:var(--accent);font-weight:600}
+.govmore{border:0;background:none;padding:0;text-decoration:underline;font-size:inherit}
+.govtop{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.moalink{border:0;background:none;color:var(--accent);font-weight:600;font-size:12.5px;padding:0 0 0 4px;text-decoration:underline}
 .ialist .n small .pill{margin-right:4px}
 .prog li{line-height:1.6}
 .kit td:first-child{min-width:140px}
@@ -292,6 +296,7 @@ header.top a{color:#fff}
       <button class="chip" data-tipo="quim" aria-pressed="false">Químicos</button>
       <button class="chip" data-tipo="bio" aria-pressed="false">Biológicos</button>
       <button class="chip" data-tipo="novos" aria-pressed="false">Novidades</button>
+      <button class="chip" data-tipo="guia" aria-pressed="false">Guia de herbicidas</button>
       <button class="chip ft" id="ftBtn" aria-expanded="false">Filtros</button>
       <div class="sel" id="selBox" hidden>
         <label for="fGrupo">Classe
@@ -307,6 +312,9 @@ header.top a{color:#fff}
         <label for="fCult">Cultura
           <input id="fCult" list="dlCult" placeholder="Ex.: Soja" autocomplete="off">
           <datalist id="dlCult"></datalist>
+        </label>
+        <label for="fMoa">Mecanismo de ação (herbicidas)
+          <select id="fMoa"><option value="">Todos</option></select>
         </label>
         <label for="fPraga">Praga / doença / planta daninha
           <input id="fPraga" placeholder="Ex.: ferrugem, Helicoverpa, buva" autocomplete="off">
@@ -343,6 +351,13 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 const MAPA_PAGE='https://dados.agricultura.gov.br/dataset/sistema-de-agrotoxicos-fitossanitarios-agrofit';
 const MAPA_CSV='https://dados.agricultura.gov.br/dataset/6c913699-e82e-4da3-a0a1-fb6c431e367f/resource/d30b30d7-e256-484e-9ab8-cd40974e1238/download/agrofitprodutosformulados.csv';
 const AGROFIT='https://agrofit.agricultura.gov.br/agrofit_cons/principal_agrofit_cons';
+const ZARC_PAGE='https://dados.agricultura.gov.br/dataset/tabua-de-risco-zoneamento-agricola-de-risco-climatico';
+const MAPA_SITE='https://www.gov.br/agricultura/pt-br';
+const AVISO_GOV='O Safrou é um aplicativo independente. Não é um app oficial e não tem vínculo nem representa o Ministério da Agricultura e Pecuária (MAPA) ou qualquer órgão do governo.';
+const srcLinks=()=>`<a href="${AGROFIT}" target="_blank" rel="noopener">AGROFIT</a> · <a href="${MAPA_PAGE}" target="_blank" rel="noopener">Dados abertos do MAPA</a> · <a href="${ZARC_PAGE}" target="_blank" rel="noopener">ZARC</a> · <a href="${MAPA_SITE}" target="_blank" rel="noopener">gov.br/agricultura</a>`;
+const govNote=()=>`<p class="govnote"><b>App independente, sem vínculo com o governo.</b> Dados públicos de fontes oficiais: ${srcLinks()}. <button class="govmore" type="button">Saiba mais</button></p>`;
+function openSobreDados(){const sh=$('#sheet');sh.innerHTML=`<div class="bar"><div class="wrap"><button class="back" id="back">← Voltar</button><span class="t">Sobre os dados</span></div></div><div class="wrap content"><div class="box"><h3>Aviso importante</h3><p>${AVISO_GOV}</p><p>As informações vêm de bases públicas do governo federal e são reorganizadas pelo app para facilitar a consulta. Elas podem estar desatualizadas em relação à fonte. Sempre confira na fonte oficial, na bula e no receituário agronômico.</p></div><div class="box"><h3>Fontes oficiais</h3><ul class="steps"><li><a href="${AGROFIT}" target="_blank" rel="noopener">AGROFIT – Sistema de Agrotóxicos Fitossanitários (MAPA)</a><br><span class="muted">Defensivos, culturas e alvos registrados</span></li><li><a href="${MAPA_PAGE}" target="_blank" rel="noopener">Portal de Dados Abertos do MAPA – AGROFIT</a><br><span class="muted">Arquivo de produtos formulados usado pelo app</span></li><li><a href="${ZARC_PAGE}" target="_blank" rel="noopener">ZARC – Tábua de Risco (Dados Abertos do MAPA)</a><br><span class="muted">Janela de plantio</span></li><li><a href="${MAPA_SITE}" target="_blank" rel="noopener">Ministério da Agricultura e Pecuária – gov.br/agricultura</a><br><span class="muted">Fertilizantes (SIPEAGRO) e portarias do ZARC</span></li></ul></div></div>`;sh.hidden=false;sh.scrollTop=0;document.body.style.overflow='hidden';$('#back').onclick=closeSheet}
+document.addEventListener('click',e=>{if(e.target.closest('.govmore'))openSobreDados()});
 
 let DB=null;          // base carregada
 let P=[];             // produtos enriquecidos
@@ -351,7 +366,7 @@ let meta=null;        // {assetId, atualizadoEm, produtos}
 let tab='def';
 let shown=60;
 let assets=null, db=null, canAdmin=false;
-const F={q:'',tipo:'todos',grupo:'',cult:'',praga:'',fab:''};
+const F={q:'',tipo:'todos',grupo:'',cult:'',praga:'',fab:'',moa:''};
 
 /* ---------- cache local (offline) ---------- */
 const IDB={
@@ -430,6 +445,7 @@ function filtered(){
     if(F.tipo==='bio'&&!p.bio)return false;
     if(F.tipo==='quim'&&p.bio)return false;
     if(F.grupo&&!p.grupos.includes(F.grupo))return false;
+    if(F.moa&&!p.ia.some(x=>x.moa&&x.moa.sys==='HRAC'&&x.moa.code===F.moa))return false;
     if(fq&&!(norm(p.fab)===fq||norm(p.tit).includes(fq)))return false;
     if(terms.length&&!terms.every(t=>p.key.includes(t)))return false;
     if(cultOn){
@@ -458,18 +474,19 @@ function card(p){
 function renderDef(){
   const v=$('#view');ftLabel();
   if(!DB){v.innerHTML=emptyState();bindAdmin();return}
+  if(F.tipo==='guia'){if(window.HERB)HERB.render(v,HERB_CTX);else v.innerHTML='';return}
   const list=filtered();
   if(F.tipo==='novos'){renderNovidades();return}
-  const active=F.q||F.tipo!=='todos'||F.grupo||F.cult||F.praga||F.fab;
+  const active=F.q||F.tipo!=='todos'||F.grupo||F.cult||F.praga||F.fab||F.moa;
   const mu=meta&&meta.mudancas;
-  v.innerHTML=`${mu&&(mu.nNovos||mu.nRemovidos)&&!active?`<details class="box mud"><summary><b>Atualização da base de ${fmtD(meta.atualizadoEm)}:</b> ${fmtN(mu.nNovos)} novo${mu.nNovos===1?'':'s'} registro${mu.nNovos===1?'':'s'} · ${fmtN(mu.nRemovidos)} saíram da lista</summary>${mu.novos.length?`<h3>Novos registros</h3><div class="gen">${mu.novos.map(([r,n])=>{const p=P.find(x=>x.reg===r);return p?`<button data-i="${p.i}" class="mudopen"><b>${esc(n)}</b><span>Reg. ${esc(r)}</span></button>`:''}).join('')}</div>`:''}${mu.removidos.length?`<h3>Saíram da base (registro cancelado ou suspenso)</h3><ul class="steps">${mu.removidos.map(([r,n])=>`<li>${esc(n)} <span class="muted">Reg. ${esc(r)}</span></li>`).join('')}</ul>`:''}</details>`:''}<div class="count"><span><b>${fmtN(list.length)}</b> de ${fmtN(P.length)} produtos registrados</span>${active?'<button class="clear" id="clr">Limpar filtros</button>':''}</div>
+  v.innerHTML=`${mu&&(mu.nNovos||mu.nRemovidos)&&!active?`<details class="box mud"><summary><b>Atualização da base de ${fmtD(meta.atualizadoEm)}:</b> ${fmtN(mu.nNovos)} novo${mu.nNovos===1?'':'s'} registro${mu.nNovos===1?'':'s'} · ${fmtN(mu.nRemovidos)} saíram da lista</summary>${mu.novos.length?`<h3>Novos registros</h3><div class="gen">${mu.novos.map(([r,n])=>{const p=P.find(x=>x.reg===r);return p?`<button data-i="${p.i}" class="mudopen"><b>${esc(n)}</b><span>Reg. ${esc(r)}</span></button>`:''}).join('')}</div>`:''}${mu.removidos.length?`<h3>Saíram da base (registro cancelado ou suspenso)</h3><ul class="steps">${mu.removidos.map(([r,n])=>`<li>${esc(n)} <span class="muted">Reg. ${esc(r)}</span></li>`).join('')}</ul>`:''}</details>`:''}${active?'':`<p class="govtop">App independente, sem vínculo com o governo · <button class="govmore" type="button">Fontes oficiais</button></p>`}<div class="count"><span><b>${fmtN(list.length)}</b> de ${fmtN(P.length)} produtos registrados</span>${active?'<button class="clear" id="clr">Limpar filtros</button>':''}</div>
     <div class="list">${list.slice(0,shown).map(card).join('')}</div>
     ${list.length>shown?`<button class="more" id="more">Mostrar mais ${fmtN(Math.min(60,list.length-shown))}</button>`:''}
     ${list.length===0?'<div class="empty"><h2>Nada encontrado</h2><p>Tente outro nome ou ingrediente ativo, ou tire algum filtro. Para pragas e culturas, digite pelo menos 3 letras.</p></div>':''}
     ${footer()}`;
   $('#more')?.addEventListener('click',()=>{shown+=60;renderDef()});
   v.querySelectorAll('.mudopen').forEach(b=>b.onclick=()=>openProduct(+b.dataset.i));
-  $('#clr')?.addEventListener('click',()=>{Object.assign(F,{q:'',tipo:'todos',grupo:'',cult:'',praga:'',fab:''});syncInputs();shown=60;renderDef()});
+  $('#clr')?.addEventListener('click',()=>{Object.assign(F,{q:'',tipo:'todos',grupo:'',cult:'',praga:'',fab:'',moa:''});syncInputs();shown=60;renderDef()});
   bindAdmin();
 }
 /* ---------- Novidades do MAPA ---------- */
@@ -494,7 +511,7 @@ function renderNovidades(){
   ${footer()}`;
 }
 function footer(){
-  return `<p class="muted">Fonte: AGROFIT/MAPA — dados abertos${meta?.atualizadoEm?`, base de ${fmtD(meta.atualizadoEm)}`:''}. Consulta de apoio: siga sempre a bula e o receituário agronômico.</p>
+  return `<p class="muted">Fonte: <a href="${AGROFIT}" target="_blank" rel="noopener">AGROFIT/MAPA</a> — <a href="${MAPA_PAGE}" target="_blank" rel="noopener">dados abertos</a>${meta?.atualizadoEm?`, base de ${fmtD(meta.atualizadoEm)}`:''}. Consulta de apoio: siga sempre a bula e o receituário agronômico.</p>${govNote()}
   ${canAdmin?adminBox():''}`;
 }
 function emptyState(){
@@ -765,7 +782,7 @@ function renderFol(){
   ${db&&imgLim?`<div class="box"><h3>Cadastrar pela foto do rótulo</h3><p class="muted" style="margin:0">Fotografe o rótulo ou a ficha técnica (até ${imgLim.maxCount} fotos: frente, verso, tabela de garantias). A IA lê nome comercial e garantias e preenche o formulário. ${canAdmin?'Confira os dados antes de salvar.':'Você confere e o cadastro vai para aprovação.'}</p><input type="file" id="fotoIn" accept="image/*" multiple><p class="muted" id="fotoMsg"></p></div>`:''}
   ${db&&(canAdmin||folEdit)?folForm():''}
   ${db&&!canAdmin&&!folEdit?'<button class="btn ghost" id="sugNew">Sugerir um produto</button>':''}
-  <p class="muted">Fonte: SIPEAGRO/MAPA — Painel de Indicadores de Fertilizantes${fmeta?.atualizadoEm?`, base de ${fmtD(fmeta.atualizadoEm)}`:''}. Nomes comerciais: cadastro do app. Confira sempre o rótulo.</p>`;
+  <p class="muted">Fonte: SIPEAGRO/MAPA — Painel de Indicadores de Fertilizantes${fmeta?.atualizadoEm?`, base de ${fmtD(fmeta.atualizadoEm)}`:''}. Nomes comerciais: cadastro do app. Confira sempre o rótulo.</p>${govNote()}`;
   const fq=$('#fq');fq.oninput=()=>{FF.q=fq.value;fshown=40;deb(()=>{renderFol();const n=$('#fq');n.focus();n.setSelectionRange(n.value.length,n.value.length)})};
   v.querySelectorAll('.nut').forEach(b=>b.onclick=()=>{const n=b.dataset.n;FF.nut.has(n)?FF.nut.delete(n):FF.nut.add(n);fshown=40;renderFol()});
   v.querySelectorAll('.fmodo').forEach(b=>b.onclick=()=>{FF.modo=b.dataset.m;fshown=40;renderFol()});
@@ -890,6 +907,7 @@ const MOA_NOME=[
  [/dimetomorfe|mandipropamid/,'FRAC','40','CAA'],[/fenpropimorfe/,'FRAC','5','Aminas (morfolinas)'],
  [/cobre|cupr/,'FRAC','M01','Multissítio (cobre)'],[/^enxofre/,'FRAC','M02','Multissítio (enxofre)'],
  [/fosfina|fosfeto/,'IRAC','24A','Fosfina'],[/tidiazurom|dimpropiridaz|bicarbonato|fosfato ferrico|terra diatom|dazomete|etefom|metam.?sodico/,null],
+ [/indaziflam/,'HRAC','29','Celulose'],[/halauxifen|florpirauxifen/,'HRAC','4','Auxinas sintéticas'],[/trifludimoxazin|tiafenacil/,'HRAC','14','PPO'],[/mesotriona|tembotriona|isoxaflutol|biciclopirona/,'HRAC','27','HPPD'],[/clomazona/,'HRAC','13','Clomazona'],
  [/amicarbazona|propanil/,'HRAC','5','FSII'],[/metamifop|pinoxadem/,'HRAC','1','ACCase'],
  [/carfentrazona|sulfentrazona|flumioxazina|flumicloraque|fomesafem|lactofem|oxifluorfem|acifluorfem|saflufenacil/,'HRAC','14','PPO'],
  [/tiencarbazona|bispiribaque/,'HRAC','2','ALS'],[/fenpiroximato|tolfenpyrad|tebufenpirade/,'IRAC','21A','METI'],[/fipronil|etiprole/,'IRAC','2B','Fenilpirazóis'],
@@ -1355,7 +1373,7 @@ function renderPlantio(){
     <p class="muted" style="margin:0">* Profundidade efetiva de raiz de 60 cm usada na portaria do ZARC da soja; outras culturas podem usar outra profundidade. Solos tipo 1, 2 e 3 (arenoso, médio, argiloso) são a classificação antiga, ainda usada em algumas portarias.</p>
   </details>`:''}
   ${canAdmin&&assets&&db?zAdminBox():''}
-  <p class="muted">Fonte: ZARC — Zoneamento Agrícola de Risco Climático (MAPA), Tábua de Risco${zmeta?.atualizadoEm?`, base de ${fmtD(zmeta.atualizadoEm)}`:''}. O risco indica a chance de perda por clima no período; use junto com o posicionamento da cultivar e o seguro/Proagro.</p>`;
+  <p class="muted">Fonte: ZARC — Zoneamento Agrícola de Risco Climático (MAPA), Tábua de Risco${zmeta?.atualizadoEm?`, base de ${fmtD(zmeta.atualizadoEm)}`:''}. O risco indica a chance de perda por clima no período; use junto com o posicionamento da cultivar e o seguro/Proagro.</p>${govNote()}`;
   const save=()=>lsSet('zarcf:v1',ZF);
   const on=(id,k,reset)=>{const el=$('#'+id);if(!el)return;el.addEventListener(el.tagName==='INPUT'?'change':'change',()=>{ZF[k]=el.value;(reset||[]).forEach(x=>ZF[x]='');save();renderPlantio()})};
   on('z-cult','cult',['solo','grupo','nm']);
@@ -1531,7 +1549,7 @@ function openProduct(i){
       <div class="toxband ${p.tox.k}">Classe toxicológica: ${esc(p.tox.label)}</div>
     </div>
     <div class="box"><h3>Composição</h3>
-      <ul class="ialist">${p.ia.map(x=>`<li><span class="n">${esc(x.nome)}${x.grupo?`<small>${esc(x.grupo)}</small>`:''}${x.moa?`<small>Grupo de resistência: ${moaPill(x.moa)} ${esc(x.moa.label)}</small>`:''}</span><span class="c">${esc(x.conc||'—')}</span></li>`).join('')}</ul>
+      <ul class="ialist">${p.ia.map(x=>`<li><span class="n">${esc(x.nome)}${x.grupo?`<small>${esc(x.grupo)}</small>`:''}${x.moa?`<small>Grupo de resistência: ${moaPill(x.moa)} ${esc(x.moa.sys==='HRAC'&&window.HERB&&HERB.nome(x.moa.code)||x.moa.label)}${x.moa.sys==='HRAC'&&window.HERB&&HERB.nome(x.moa.code)?` <button class="moalink" data-moa="${esc(x.moa.code)}">Entender o mecanismo</button>`:''}</small>`:''}</span><span class="c">${esc(x.conc||'—')}</span></li>`).join('')}</ul>
       <dl class="kv"><dt>Formulação</dt><dd>${esc(p.form)}</dd><dt>Modo de ação</dt><dd>${esc(p.modo||'Não informado no cadastro')}</dd></dl>
     </div>
     ${calcDefBox(p)}
@@ -1552,6 +1570,7 @@ function openProduct(i){
   sh.hidden=false;sh.scrollTop=0;document.body.style.overflow='hidden';
   $('#back').onclick=closeSheet;
   sh.querySelectorAll('.gen button').forEach(b=>b.onclick=()=>openProduct(+b.dataset.i));
+  sh.querySelectorAll('.moalink').forEach(b=>b.onclick=()=>HERB.openMoa(b.dataset.moa));
   bindCalcDef(p);addStar('d:'+p.reg,p.nome,p.ia.map(x=>x.nome).join(' + '));
   const cf=$('#cf');if(cf)cf.oninput=()=>{const n=norm(cf.value);sh.querySelectorAll('.cult').forEach(d=>{d.hidden=n&&!d.dataset.s.includes(n);if(n&&!d.hidden)d.open=true})};
 }
@@ -1566,10 +1585,12 @@ $('#fCult').addEventListener('input',e=>{F.cult=e.target.value;shown=60;deb(rend
 $('#fPraga').addEventListener('input',e=>{F.praga=e.target.value;shown=60;deb(renderDef)});
 $('#fFab').addEventListener('input',e=>{F.fab=e.target.value;shown=60;deb(renderDef)});
 $('#fGrupo').addEventListener('change',e=>{F.grupo=e.target.value;shown=60;renderDef()});
+$('#fMoa').addEventListener('change',e=>{F.moa=e.target.value;if(F.moa&&!F.grupo)F.grupo='Herbicida';shown=60;syncInputs();renderDef()});
+const HERB_CTX={sheet(html){const sh=$('#sheet');sh.innerHTML=html;sh.hidden=false;sh.scrollTop=0;document.body.style.overflow='hidden'},closeSheet(){closeSheet()},count(g){return P?P.filter(p=>p.ia.some(x=>x.moa&&x.moa.sys==='HRAC'&&x.moa.code===g)).length:0},goProducts(o){$('#sheet').hidden=true;document.body.style.overflow='';Object.assign(F,{q:'',tipo:'todos',grupo:'Herbicida',cult:'',praga:o.praga||'',fab:'',moa:o.moa||''});shown=60;syncInputs();renderDef();window.scrollTo(0,0)}};
 document.querySelectorAll('[data-tipo]').forEach(b=>b.addEventListener('click',()=>{F.tipo=b.dataset.tipo;shown=60;syncInputs();renderDef()}));
-function syncInputs(){$('#fFab').value=F.fab;$('#q').value=F.q;$('#fCult').value=F.cult;$('#fPraga').value=F.praga;$('#fGrupo').value=F.grupo;document.querySelectorAll('[data-tipo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tipo===F.tipo))}
+function syncInputs(){$('#fFab').value=F.fab;$('#q').value=F.q;$('#fCult').value=F.cult;$('#fPraga').value=F.praga;$('#fGrupo').value=F.grupo;$('#fMoa').value=F.moa;document.querySelectorAll('[data-tipo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tipo===F.tipo))}
 $('#ftBtn').addEventListener('click',()=>{const b=$('#selBox');b.hidden=!b.hidden;$('#ftBtn').setAttribute('aria-expanded',!b.hidden)});
-function ftLabel(){const n=[F.grupo,F.fab,F.cult,F.praga].filter(x=>x&&x.trim()).length;$('#ftBtn').textContent=n?`Filtros · ${n}`:'Filtros'}
+function ftLabel(){const n=[F.grupo,F.fab,F.cult,F.praga,F.moa].filter(x=>x&&x.trim()).length;$('#ftBtn').textContent=n?`Filtros · ${n}`:'Filtros'}
 ['def','fol','cal','plan','ens','meus'].forEach(t=>$('#tab-'+t).addEventListener('click',()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow=''}if(window.ENSAIOS)ENSAIOS.stop();tab=t;window.scrollTo(0,0);['def','fol','cal','plan','ens','meus'].forEach(x=>$('#tab-'+x).setAttribute('aria-selected',x===t));render()}));
 
 /* ---------- importação (admin) ---------- */
@@ -1684,5 +1705,7 @@ boot();
 </script>
 <script src="pro.js"></script>
 <script src="ensaios.js"></script>
+<script src="herbicidas-dados.js"></script>
+<script src="herbicidas.js"></script>
 
 </body></html>
