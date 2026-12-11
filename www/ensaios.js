@@ -42,7 +42,7 @@ const urls=new Map();const fotoURL=f=>{if(!urls.has(f.id))urls.set(f.id,URL.crea
 const css=`
 .ens-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
 .ens-top h2{margin:0;font-size:20px}
-.ens-beta{font-size:11px;font-weight:800;letter-spacing:.06em;background:var(--accent-soft);color:var(--accent);padding:4px 8px;border-radius:999px}
+.ens-beta{display:inline-block;white-space:nowrap;vertical-align:middle;font-size:11px;font-weight:800;letter-spacing:.06em;background:var(--accent-soft);color:var(--accent);padding:4px 8px;border-radius:999px}
 .ens-card{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .ens-card small{display:block;font-weight:700;font-size:11.5px;letter-spacing:.05em;color:var(--accent);text-transform:uppercase}
 .ens-card b{display:block;font-size:16px;margin:3px 0}
@@ -78,7 +78,7 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 let VIEW=null;
 async function render(v){
   VIEW=v||VIEW;const L=(await all('ens')).sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));
-  VIEW.innerHTML=`<div class="ens-top"><h2>Ensaios de campo <span class="ens-beta">BETA</span></h2><button class="btn" id="ens-novo">+ Novo ensaio</button></div>
+  VIEW.innerHTML=`<div class="ens-top"><h2>Ensaios de campo <span class="ens-beta">Beta · grátis durante o teste</span></h2><button class="btn" id="ens-novo">+ Novo ensaio</button></div>
   ${L.length?L.map(e=>`<button class="ens-card" data-ens="${esc(e.id)}"><small>${esc(tipoNome(e.tipo))}</small><b>${esc([e.fazenda,e.talhao&&('Talhão '+e.talhao)].filter(Boolean).join(' · ')||'Ensaio sem nome')}</b><span>${esc([e.produtor,e.cidade].filter(Boolean).join(' · '))}</span><span>${(e.trats||[]).length} tratamento(s) · ${(e.avs||[]).length} avaliação(ões)${e.area?' · '+n2(e.area)+' ha':''} · implantado ${esc(e.data||'')}</span></button>`).join('')
   :`<div class="empty"><h2>Registre seus ensaios no campo</h2><p>Híbrido, defensivo lado a lado ou foliar: marque o local com GPS, registre as avaliações com fotos e gere o relatório em PDF para o produtor. Tudo fica salvo no celular e funciona sem sinal.</p></div>`}
   <p class="muted">Função em teste. Os ensaios ficam salvos só neste aparelho: se trocar de celular ou apagar o app, eles se perdem. Gere o PDF para guardar uma cópia.</p>`;
