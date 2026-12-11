@@ -26,4 +26,5 @@ let js=fs.readFileSync(path.join(root,'www/app-native.js'),'utf8').replace('__RE
 fs.writeFileSync(path.join(out,'app-native.js'),js);
 fs.copyFileSync(path.join(root,'www/pro.js'),path.join(out,'pro.js'));
 fs.copyFileSync(path.join(root,'www/ensaios.js'),path.join(out,'ensaios.js'));
+for(const f of ['herbicidas-dados.js','herbicidas.js'])fs.copyFileSync(path.join(root,'www',f),path.join(out,f));
 console.log('www-build pronto. Servidor de dados:',REMOTE||'(nenhum)','· manifest',manifest);
