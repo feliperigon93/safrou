@@ -55,8 +55,9 @@
       await AdMob.initialize({initializeForTesting:false});
       const ios=Cap.getPlatform()==='ios';const id=ios?ADS.iosBanner:ADS.androidBanner;
       const test=!/^ca-app-pub-\d+\/\d+$/.test(id);
-      await AdMob.showBanner({adId:test?(ios?'ca-app-pub-3940256099942544/2934735716':'ca-app-pub-3940256099942544/6300978111'):id,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:64,isTesting:test,npa});
-    }catch(e){console.warn('AdMob',e);if(slot)slot.closest('.ad').hidden=true}
+      if(!ios){document.documentElement.classList.add('android');document.documentElement.style.setProperty('--adh','58px');try{AdMob.addListener('bannerAdSizeChanged',sz=>{if(sz&&sz.height)document.documentElement.style.setProperty('--adh',Math.ceil(sz.height)+'px')})}catch(e){}}
+      await AdMob.showBanner({adId:test?(ios?'ca-app-pub-3940256099942544/2934735716':'ca-app-pub-3940256099942544/6300978111'):id,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:ios?64:0,isTesting:test,npa});
+    }catch(e){console.warn('AdMob',e);if(slot)slot.closest('.ad').hidden=true;document.documentElement.style.setProperty('--adh','0px')}
   });
   // links externos abrem no navegador do sistema
   document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;const Br=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;if(Br){e.preventDefault();Br.open({url:a.href})}},true);
