@@ -349,7 +349,7 @@ header.top a{color:#fff}
   <button role="tab" id="tab-fol" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/></svg></span>Adubos</button>
   <button role="tab" id="tab-cal" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span>Calda</button>
   <button role="tab" id="tab-plan" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>Plantio</button>
-  <button role="tab" id="tab-ens" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M12 3v4"/><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 12l2 2 4-4"/></svg></span>Ensaios</button>
+  <button role="tab" id="tab-ens" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M12 3v4"/><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 12l2 2 4-4"/></svg></span>Campo</button>
   <button role="tab" id="tab-meus" aria-selected="false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span>Meus</button>
 </nav>
 
@@ -1534,9 +1534,16 @@ function renderCalda(){
   window.SAFPRO&&SAFPRO.caldaBind();
 }
 
+let CAMPO='vis';
+function renderCampo(){
+  const v=$('#view');v.innerHTML=`<div class="vi-seg" role="group" aria-label="Campo"><button data-campo="vis" aria-pressed="${CAMPO==='vis'}">Visitas</button><button data-campo="ens" aria-pressed="${CAMPO==='ens'}">Ensaios</button></div><div id="campoBody"></div>`;
+  v.querySelectorAll('[data-campo]').forEach(b=>b.onclick=()=>{if(window.ENSAIOS)ENSAIOS.stop();CAMPO=b.dataset.campo;renderCampo()});
+  const body=$('#campoBody');
+  if(CAMPO==='vis')window.VISITAS?VISITAS.render(body):(body.innerHTML='');else window.ENSAIOS?ENSAIOS.render(body):(body.innerHTML='');
+}
 function render(){
   $('#searchArea').hidden=tab!=='def';$('#filterArea').hidden=tab!=='def';
-  tab==='def'?renderDef():tab==='fol'?renderFol():tab==='cal'?renderCalda():tab==='plan'?renderPlantio():tab==='ens'?(window.ENSAIOS?ENSAIOS.render($('#view')):($('#view').innerHTML='')):renderMeus();
+  tab==='def'?renderDef():tab==='fol'?renderFol():tab==='cal'?renderCalda():tab==='plan'?renderPlantio():tab==='ens'?renderCampo():renderMeus();
 }
 
 /* ---------- ficha ---------- */
@@ -1716,6 +1723,7 @@ boot();
 </script>
 <script src="pro.js"></script>
 <script src="ensaios.js"></script>
+<script src="visitas.js"></script>
 <script src="herbicidas-dados.js"></script>
 <script src="herbicidas.js"></script>
 
